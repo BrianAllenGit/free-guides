@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A voice-first AI workflow: dictate, split, act</title>
+<meta name="description" content="A free 20-minute workflow for dictating to an AI assistant: a rules block, a splitter prompt, an inbox file and a chunk table. Workflow tips by a developer with ADHD traits.">
+<link rel="canonical" href="https://brianallengit.github.io/free-guides/voice-first-workflow/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<meta property="og:site_name" content="Free guides">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A voice-first AI workflow: dictate, split, act">
+<meta property="og:description" content="A free 20-minute workflow for dictating to an AI assistant: a rules block, a splitter prompt, an inbox file and a chunk table. Workflow tips by a developer with ADHD traits.">
+<meta property="og:url" content="https://brianallengit.github.io/free-guides/voice-first-workflow/">
+<meta property="og:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A voice-first AI workflow: dictate, split, act">
+<meta name="twitter:description" content="A free 20-minute workflow for dictating to an AI assistant: a rules block, a splitter prompt, an inbox file and a chunk table. Workflow tips by a developer with ADHD traits.">
+<meta name="twitter:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta name="twitter:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "A voice-first AI workflow: dictate, split, act", "description": "A free 20-minute workflow for dictating to an AI assistant: a rules block, a splitter prompt, an inbox file and a chunk table. Workflow tips by a developer with ADHD traits.", "inLanguage": "en", "author": {"@type": "Person", "name": "Brian"}, "datePublished": "2026-11-30", "dateModified": "2026-11-30", "mainEntityOfPage": "https://brianallengit.github.io/free-guides/voice-first-workflow/", "image": "https://brianallengit.github.io/free-guides/assets/og.png", "isAccessibleForFree": true}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Free guides", "item": "https://brianallengit.github.io/free-guides/"}, {"@type": "ListItem", "position": 2, "name": "A voice-first AI workflow: dictate, split, act", "item": "https://brianallengit.github.io/free-guides/voice-first-workflow/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="home" href="../">Free guides</a></header>
+<main id="main">
+<article>
+<h1>A voice-first AI workflow: dictate, split, act</h1>
+<p class="meta">Free, no sign-up. Checked 2026-11-30.</p>
+<nav aria-label="On this page" class="toc"><details><summary>On this page</summary><ol>
+<li><a href="#why">Why voice</a></li>
+<li><a href="#tool">Step 1. Pick a dictation tool (8 minutes)</a></li>
+<li><a href="#rules">Step 2. Tell the AI to read for intent (3 minutes)</a></li>
+<li><a href="#splitter">Step 3. The splitter prompt (3 minutes)</a></li>
+<li><a href="#inbox">Step 4. One capture inbox (3 minutes)</a></li>
+<li><a href="#chunks">Step 5. The chunk table for when you drift (3 minutes)</a></li>
+<li><a href="#setup">The 20-minute setup checklist</a></li>
+<li><a href="#trouble">Quick fixes</a></li>
+<li><a href="#notfor">When this is not for you</a></li>
+</ol></details></nav>
+<p class="lede"><strong>Short answer:</strong> stop typing your thoughts. Hold a key, talk, and paste the raw speech to an AI assistant that has a short rules file telling it how to read messy speech. Then use one splitter prompt to sort a ramble into items. Dictate, split, act.</p>
+<p>This is a workflow from daily use by a developer with ADHD traits. It is workflow tips only: not medical advice, not a treatment, and it may not suit you. The last section says who it is not for.</p>
+
+<h2 id="why">Why voice</h2>
+<p>Typing has a start-up cost: open the app, find the words, fix the typos, lose the thought. Speaking has almost none. You press a key and say the thing, in the order you thought it.</p>
+
+<h2 id="tool">Step 1. Pick a dictation tool (8 minutes)</h2>
+<p>You want one hotkey that types your speech into any app. Press and hold, talk, release.</p>
+<ul>
+<li><strong>macOS:</strong> Dictation, under System Settings, Keyboard, Dictation. Check Apple's text there for whether audio stays on the device.</li>
+<li><strong>Windows 11:</strong> voice typing, Windows key + H in a text box. It needs an internet connection.</li>
+<li><strong>Linux:</strong> nothing built in. Several open-source push-to-talk tools exist, most are young projects. Check Wayland versus X11 support before installing.</li>
+<li><strong>Cross-platform:</strong> Hex, an open-source app that runs on-device. The first run downloads a speech model. Check its current project page, because the older repository is archived.</li>
+</ul>
+<p>Choose by two questions. Is the audio sensitive? Prefer a local tool. Do you want zero setup? Use the built-in one.</p>
+<p>Prefer hold-to-talk over a toggle. A toggle you forget to turn off records the whole room. Test it: open a blank note, hold the key, ramble for 30 seconds. If roughly nine in ten words are right, that is good enough, because the AI will read for intent anyway. (A personal rule of thumb, not a measured standard.)</p>
+
+<h2 id="rules">Step 2. Tell the AI to read for intent (3 minutes)</h2>
+<p>Dictation gives you typos, homophones and run-on sentences. A default assistant may stop and ask what you meant, which breaks your flow. Fix it with a standing instruction. In Claude Code the user-level file is <code>~/.claude/CLAUDE.md</code>. Other assistants have a custom-instructions field. Paste this:</p>
+<pre><code>## How I write to you
+
+- I dictate by voice. Typos, homophones and run-on sentences are normal.
+  Read for intent. Never ask me to clarify a typo.
+- If a word looks wrong, pick the likeliest meaning from context and
+  carry on. Mention a guess only if getting it wrong would be costly.
+- My messages may hold several topics. Do not drop any.
+- Answer first. Then detail. Short paragraphs. Bullets over prose.
+- If I seem to have misread something, restate the one relevant line.
+  Do not argue.</code></pre>
+<p>Keep it short: Anthropic's docs suggest under about 200 lines. If your speech tool mangles names, add a small term list, for example: "pie test" means pytest.</p>
+
+<h2 id="splitter">Step 3. The splitter prompt (3 minutes)</h2>
+<p>A ramble holds tasks, ideas, questions, facts about you and noise. This prompt sorts it. Save it as a standing instruction or paste it each time:</p>
+<pre><code>When I send a long, multi-topic message:
+
+1. Split it into items. One idea per item.
+2. Classify each item as one of:
+   - Task: something to do
+   - Question: something I want answered
+   - Idea: something for later
+   - Fact or rule: something about me or my setup to remember
+   - Noise: heard, but no action
+3. Never drop an item. If unsure of the type, guess and flag it.
+4. Reply in this order:
+   a. A table: item, type, what happens next.
+   b. Answers to my questions, numbered.
+   c. Items that need my approval, numbered, each with your
+      recommendation, so I can reply "1 yes 2 no".
+5. Do not take outward actions (send, post, publish, delete)
+   from a dump. Draft and ask.</code></pre>
+<p>Test it with a raw ramble: "the login page is broken on mobile again and also maybe add dark mode someday and what is the difference between a mutex and a semaphore and remind me the invoice is due". You should get four rows: two tasks, an idea and a question.</p>
+<p>The "reply 1 yes 2 no" format turns each decision into one short line. The last rule is the safety rail: in the heat of the moment you may say "just do it" about something you will regret. Drafts are free, sent messages are not.</p>
+
+<h2 id="inbox">Step 4. One capture inbox (3 minutes)</h2>
+<p>Make one plain file, <code>inbox.md</code>, with sections for Tasks, Ideas and Waiting on me. Then add one line to your rules: "When you split a dump, append the items to inbox.md." If your assistant can edit files, no other tool is needed.</p>
+<ul class="checks">
+<li>One file in one place. Two inboxes means you check neither.</li>
+<li>A date on every item, as an absolute date, not "Friday".</li>
+<li>Anything older than 30 days gets a decision: do it, drop it, or move it to Ideas.</li>
+<li>The AI writes to it, you read it. Your job is to dictate and approve.</li>
+</ul>
+
+<h2 id="chunks">Step 5. The chunk table for when you drift (3 minutes)</h2>
+<p>Drift is starting task A, noticing B and ending up in D with A still open. Say "chunk table" and have the AI reply with one row per task: the chunk, its state (in progress, waiting on me, parked) and one next step in a single line. Then ask: "what is the one thing right now?"</p>
+<ul>
+<li>At most 5 rows. More is a to-do list you will not read.</li>
+<li>If you cannot name the next step in one sentence, the chunk is too big.</li>
+<li>"Parked" is a valid state. It lets you stop feeling guilty.</li>
+<li>Ask when you feel lost, not on a schedule. It is a rescue tool, not a ritual.</li>
+</ul>
+
+<h2 id="setup">The 20-minute setup checklist</h2>
+<ul class="checks">
+<li>Dictation tool chosen and a hold-to-talk key bound. Done when a 30-second test lands in a blank note.</li>
+<li>Rules block pasted. Done when the AI stops asking about typos.</li>
+<li>Splitter pasted. Done when a test dump comes back as a table.</li>
+<li><code>inbox.md</code> created. Done when the AI appends to it.</li>
+<li>"Chunk table" tried once. Done when you get one clear next step.</li>
+</ul>
+<p>Then use it for a week and change one rule at a time. If you stop using it after three days, you have too many steps: cut it to the hotkey and the rules block.</p>
+
+<h2 id="trouble">Quick fixes</h2>
+<ul>
+<li><strong>The AI still asks about typos:</strong> check the rules file path and start a new session.</li>
+<li><strong>Hotkey does nothing on Linux:</strong> Wayland blocks global key grabs for some tools. Pick one that says it supports Wayland, or use an X11 session.</li>
+</ul>
+
+<h2 id="notfor">When this is not for you</h2>
+<ul>
+<li>You cannot speak freely where you work.</li>
+<li>You want a diagnosis, coaching or treatment. This is a tool setup. Talk to a qualified professional about those.</li>
+<li>You need guaranteed privacy for sensitive audio. Read each tool's privacy policy, prefer local tools, and never dictate secrets or other people's private information.</li>
+</ul>
+<p class="fine">Personal experience, not a study. No promise of results. Not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+
+<aside class="cta" aria-label="Longer guide">
+<h2 id="full">Want the longer version?</h2>
+<p>The longer paid guide, "Voice-First AI: Dictate, Split, Act" ($7+, pay what you want), adds comparison tables, more troubleshooting and the full list of sources: <a href="https://brianallendev.gumroad.com/l/rxyqwh">brianallendev.gumroad.com/l/rxyqwh</a>. This page works without it.</p>
+<p>All guides: <a href="https://brianallendev.gumroad.com">brianallendev.gumroad.com</a></p>
+</aside>
+</article>
+<nav aria-label="More free guides" class="more"><h2>More free guides</h2><ul>
+<li><a href="../discord-bot-uptime/">Keep a Discord bot online with pm2</a></li>
+<li><a href="../immich-backup/">Back up Immich, then prove you can restore it</a></li>
+<li><a href="../windows-to-linux-checklist/">Leaving Windows for Linux: a 7-day checklist</a></li>
+</ul></nav>
+</main>
+<footer>
+<p>Written by Brian, an independent developer. Free, no sign-up, no ads, no trackers, no cookies. Plain files on GitHub Pages.</p>
+<p><a href="https://brianallendev.gumroad.com">All guides on Gumroad</a></p>
+</footer>
+</body>
+</html>

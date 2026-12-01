@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows to Linux: a 7-day switch checklist</title>
+<meta name="description" content="A free 7-day checklist for switching from Windows to Linux: tested backup, BitLocker key, live USB check, the drive trap, developer setup and the dual-boot clock fix.">
+<link rel="canonical" href="https://brianallengit.github.io/free-guides/windows-to-linux-checklist/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<meta property="og:site_name" content="Free guides">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Windows to Linux: a 7-day switch checklist">
+<meta property="og:description" content="A free 7-day checklist for switching from Windows to Linux: tested backup, BitLocker key, live USB check, the drive trap, developer setup and the dual-boot clock fix.">
+<meta property="og:url" content="https://brianallengit.github.io/free-guides/windows-to-linux-checklist/">
+<meta property="og:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Windows to Linux: a 7-day switch checklist">
+<meta name="twitter:description" content="A free 7-day checklist for switching from Windows to Linux: tested backup, BitLocker key, live USB check, the drive trap, developer setup and the dual-boot clock fix.">
+<meta name="twitter:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta name="twitter:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Leaving Windows for Linux: a 7-day checklist", "description": "A free 7-day checklist for switching from Windows to Linux: tested backup, BitLocker key, live USB check, the drive trap, developer setup and the dual-boot clock fix.", "inLanguage": "en", "author": {"@type": "Person", "name": "Brian"}, "datePublished": "2026-11-30", "dateModified": "2026-11-30", "mainEntityOfPage": "https://brianallengit.github.io/free-guides/windows-to-linux-checklist/", "image": "https://brianallengit.github.io/free-guides/assets/og.png", "isAccessibleForFree": true}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Free guides", "item": "https://brianallengit.github.io/free-guides/"}, {"@type": "ListItem", "position": 2, "name": "Leaving Windows for Linux: a 7-day checklist", "item": "https://brianallengit.github.io/free-guides/windows-to-linux-checklist/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="home" href="../">Free guides</a></header>
+<main id="main">
+<article>
+<h1>Leaving Windows for Linux: a 7-day checklist</h1>
+<p class="meta">Free, no sign-up. Checked 2026-11-30.</p>
+<nav aria-label="On this page" class="toc"><details><summary>On this page</summary><ol>
+<li><a href="#distro">Pick a distro in one minute</a></li>
+<li><a href="#day1">Day 1. Backup, then open the backup</a></li>
+<li><a href="#day2">Day 2. BitLocker key and Fast Startup</a></li>
+<li><a href="#day3">Day 3. Try it from USB, nothing installed</a></li>
+<li><a href="#day4">Day 4. Choose, then install (the drive trap)</a></li>
+<li><a href="#day5">Day 5. Developer setup from one script</a></li>
+<li><a href="#day6">Day 6. The clock bug and dual-boot pains</a></li>
+<li><a href="#day7">Day 7. Cut over and set a review date</a></li>
+<li><a href="#gaps">What does not work</a></li>
+<li><a href="#notfor">When this is not for you</a></li>
+</ol></details></nav>
+<p class="lede"><strong>Short answer:</strong> you can switch in 7 days. Back up first and prove the backup opens. The order of the steps matters more than the distro you pick.</p>
+<p>One block per day, each with a "done when" line. Stop after each day. Keep a plain text <code>switch-log.txt</code> somewhere that survives the wipe and write down what you did and what broke. If a step takes more than 45 minutes, write the problem down and move on.</p>
+
+<h2 id="distro">Pick a distro in one minute</h2>
+<ul>
+<li><strong>Least friction, most answers online:</strong> Ubuntu LTS.</li>
+<li><strong>Windows-like layout:</strong> Linux Mint (based on Ubuntu, so Ubuntu answers mostly apply).</li>
+</ul>
+<p>My opinion, not a benchmark: Ubuntu LTS or Mint if you want to stop thinking about it.</p>
+
+<h2 id="day1">Day 1. Backup, then open the backup</h2>
+<ul class="checks">
+<li>Unpushed code. In each repo run <code>git status --short</code> and <code>git log --branches --not --remotes --oneline</code>. The second command lists commits that exist on no remote.</li>
+<li>SSH and GPG keys (<code>.ssh</code> in your user folder, and your GPG keyring).</li>
+<li>Password manager: confirm you can log in on your phone first.</li>
+<li>Documents, Pictures, editor settings, game saves, licence keys, 2FA recovery codes, browser bookmarks.</li>
+</ul>
+<p>Copy to an external drive that is not the drive you plan to change. Then open three random files from the copy. <strong>Done when</strong> they open and the drive's location is in your log.</p>
+
+<h2 id="day2">Day 2. BitLocker key and Fast Startup</h2>
+<p>If your disk is encrypted, a partition change can trigger recovery mode and you will need the 48-digit key. Microsoft says its support cannot retrieve a lost key.</p>
+<ul class="checks">
+<li>Personal Microsoft account: sign in at <code>aka.ms/myrecoverykey</code> from another device. Work or school account: <code>aka.ms/aadrecoverykey</code>.</li>
+<li>Copy the key to your phone and a printed page.</li>
+<li>Turn off Fast Startup (Control Panel, Power Options, "Choose what the power buttons do"; the exact menu path is unverified on current Windows 11 builds), or from an elevated Command Prompt run <code>powercfg /hibernate off</code>.</li>
+<li>Shut down fully before booting the installer. Do not restart, do not hibernate.</li>
+</ul>
+<p><strong>Done when</strong> the key is in two places and Fast Startup is off.</p>
+
+<h2 id="day3">Day 3. Try it from USB, nothing installed</h2>
+<ol>
+<li>Download the ISO from the distro's own site and write it to a USB stick with a flasher tool such as balenaEtcher. Copying the file onto the stick is not enough.</li>
+<li>Reboot into the boot menu (often F12, F10, F9 or Esc, which varies by vendor) and pick the stick.</li>
+<li>Choose "Try", not "Install".</li>
+</ol>
+<p>Spend 20 minutes checking each item and write the failures in your log:</p>
+<ul class="checks">
+<li>Wi-Fi connects. If it does not, USB Ethernet or phone tethering gets you through the install.</li>
+<li>Sound, microphone, webcam, external monitor.</li>
+<li>Touchpad, brightness keys, suspend and resume, Bluetooth.</li>
+</ul>
+
+<h2 id="day4">Day 4. Choose, then install (the drive trap)</h2>
+<p>Lowest risk is a separate physical drive. Dual boot on one drive is medium risk, and the partition resize is the dangerous step.</p>
+<ul class="checks">
+<li>Boot the live USB and run <code>lsblk -o NAME,SIZE,MODEL,FSTYPE,MOUNTPOINT</code>. Match size and model to the drive you mean, because names like <code>nvme0n1</code> and <code>sda</code> can change between boots.</li>
+<li>Unplug the backup drive. If it is unplugged, the installer cannot erase it.</li>
+<li>For dual boot, shrink the Windows volume first in Disk Management (Shrink Volume). It stops at unmovable files such as the page file, so you may get less space than hoped.</li>
+<li>Installer: "Install alongside" for dual boot, "Erase disk" for a full switch. Turn on disk encryption if the machine could be lost.</li>
+</ul>
+<p><strong>Done when</strong> you boot Linux from the disk and, for dual boot, Windows still appears in the boot menu.</p>
+
+<h2 id="day5">Day 5. Developer setup from one script</h2>
+<ul class="checks">
+<li><code>sudo apt update &amp;&amp; sudo apt upgrade</code> (Fedora: <code>sudo dnf upgrade</code>), then <code>sudo apt install git curl build-essential</code>.</li>
+<li>Docker Engine: follow Docker's own Ubuntu page to add its repository, then install <code>docker-ce</code>, <code>docker-ce-cli</code>, <code>containerd.io</code>, <code>docker-buildx-plugin</code> and <code>docker-compose-plugin</code>. Docker lists Mint as not officially supported.</li>
+<li>Run Docker without sudo on a machine you own: <code>sudo usermod -aG docker $USER</code>, <code>newgrp docker</code>, then <code>docker run hello-world</code>. Docker warns the group grants root-level privileges.</li>
+<li>Use a version manager (nvm, pyenv, mise) or containers for Python and Node, not the system ones.</li>
+<li>Keep a git repo of your shell, editor and git config (dotfiles). GNU Stow can link them into place. Preview with <code>stow -n</code> first (flags unverified here).</li>
+<li>Put it all in one <code>bootstrap.sh</code>.</li>
+</ul>
+<p><strong>Done when</strong> <code>hello-world</code> runs, your repos are cloned and <code>bootstrap.sh</code> is in git.</p>
+
+<h2 id="day6">Day 6. The clock bug and dual-boot pains</h2>
+<p>Linux keeps the hardware clock in UTC and Windows assumes local time, so the time is wrong after switching. Pick one fix:</p>
+<ul>
+<li><strong>A:</strong> <code>timedatectl set-local-rtc 1 --adjust-system-clock</code>. Simplest, but the systemd manual says a local-time hardware clock is not fully supported.</li>
+<li><strong>B:</strong> in Windows, create a DWORD <code>RealTimeIsUniversal</code> set to 1 under <code>HKLM\System\CurrentControlSet\Control\TimeZoneInformation</code>. It is an undocumented value, so treat it as unsupported. Delete it to undo.</li>
+</ul>
+<p>If a Windows update resets the boot menu, <code>sudo efibootmgr</code> lists the entries. Keep your live USB for repairs. Do not keep project code on a shared NTFS partition. <strong>Done when</strong> the clock is right in both systems after a full reboot cycle.</p>
+
+<h2 id="day7">Day 7. Cut over and set a review date</h2>
+<ul class="checks">
+<li>Work one full real day in Linux. Note anything that sent you back to Windows.</li>
+<li>Put a date 30 days out on your calendar: "Delete the Windows partition? Yes or no." Until then Windows is your fallback; if you never boot it, back up again and reclaim the space.</li>
+</ul>
+
+<h2 id="gaps">What does not work</h2>
+<p>Microsoft Office and Adobe desktop apps have no native Linux version (try web versions, LibreOffice, GIMP, Krita, or a Windows VM). Corporate VPN agents are often Windows or Mac only. Games with kernel anti-cheat are often blocked. If you earn money with a Windows-only tool, keep a VM or dual boot for it. Check each vendor, because availability changes.</p>
+
+<h2 id="notfor">When this is not for you</h2>
+<p>Skip it if your job gave you a managed laptop, if you depend on Windows-only tools for income, or if you are in the middle of a deadline. Switch after the release.</p>
+<p class="fine">Disk changes can destroy data. You are responsible for your backups and hardware. General information, not professional advice. Product names belong to their owners.</p>
+
+<aside class="cta" aria-label="Longer guide">
+<h2 id="full">Want the longer version?</h2>
+<p>The longer paid guide, "Leaving Windows for Linux: A 7-Day Plan" ($9), adds a distro table, gaming and peripherals notes, an ADHD-friendly layer and a troubleshooting table: <a href="https://brianallendev.gumroad.com/l/kydsraw">brianallendev.gumroad.com/l/kydsraw</a>. This page works without it.</p>
+<p>All guides: <a href="https://brianallendev.gumroad.com">brianallendev.gumroad.com</a></p>
+</aside>
+</article>
+<nav aria-label="More free guides" class="more"><h2>More free guides</h2><ul>
+<li><a href="../discord-bot-uptime/">Keep a Discord bot online with pm2</a></li>
+<li><a href="../immich-backup/">Back up Immich, then prove you can restore it</a></li>
+<li><a href="../voice-first-workflow/">A voice-first AI workflow: dictate, split, act</a></li>
+</ul></nav>
+</main>
+<footer>
+<p>Written by Brian, an independent developer. Free, no sign-up, no ads, no trackers, no cookies. Plain files on GitHub Pages.</p>
+<p><a href="https://brianallendev.gumroad.com">All guides on Gumroad</a></p>
+</footer>
+</body>
+</html>

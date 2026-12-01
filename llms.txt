@@ -1,0 +1,8 @@
+# Free guides
+
+> Four short, complete, free how-tos by an independent developer. No sign-up, no trackers.
+
+- [Keep a Discord bot online with pm2](https://brianallengit.github.io/free-guides/discord-bot-uptime/): Startup hook, restart limits, error handlers, log rotation and a heartbeat for a Node Discord bot on a small server.
+- [Back up Immich, then prove you can restore it](https://brianallengit.github.io/free-guides/immich-backup/): A nightly encrypted backup with an offsite copy, plus a restore drill, for a self-hosted Immich photo library.
+- [A voice-first AI workflow: dictate, split, act](https://brianallengit.github.io/free-guides/voice-first-workflow/): A 20-minute setup for talking to an AI assistant instead of typing, made by a developer with ADHD traits.
+- [Leaving Windows for Linux: a 7-day checklist](https://brianallengit.github.io/free-guides/windows-to-linux-checklist/): Backup, BitLocker, USB test, install, developer setup and the clock bug, one small day at a time.

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep a Discord bot online: pm2 checklist</title>
+<meta name="description" content="A free checklist for keeping a Node Discord bot online on a small VPS: pm2 ecosystem file, startup hook, error handlers, log rotation and a heartbeat check.">
+<link rel="canonical" href="https://brianallengit.github.io/free-guides/discord-bot-uptime/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<meta property="og:site_name" content="Free guides">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Keep a Discord bot online: pm2 checklist">
+<meta property="og:description" content="A free checklist for keeping a Node Discord bot online on a small VPS: pm2 ecosystem file, startup hook, error handlers, log rotation and a heartbeat check.">
+<meta property="og:url" content="https://brianallengit.github.io/free-guides/discord-bot-uptime/">
+<meta property="og:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Keep a Discord bot online: pm2 checklist">
+<meta name="twitter:description" content="A free checklist for keeping a Node Discord bot online on a small VPS: pm2 ecosystem file, startup hook, error handlers, log rotation and a heartbeat check.">
+<meta name="twitter:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta name="twitter:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Keep a Discord bot online with pm2", "description": "A free checklist for keeping a Node Discord bot online on a small VPS: pm2 ecosystem file, startup hook, error handlers, log rotation and a heartbeat check.", "inLanguage": "en", "author": {"@type": "Person", "name": "Brian"}, "datePublished": "2026-11-30", "dateModified": "2026-11-30", "mainEntityOfPage": "https://brianallengit.github.io/free-guides/discord-bot-uptime/", "image": "https://brianallengit.github.io/free-guides/assets/og.png", "isAccessibleForFree": true}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Free guides", "item": "https://brianallengit.github.io/free-guides/"}, {"@type": "ListItem", "position": 2, "name": "Keep a Discord bot online with pm2", "item": "https://brianallengit.github.io/free-guides/discord-bot-uptime/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="home" href="../">Free guides</a></header>
+<main id="main">
+<article>
+<h1>Keep a Discord bot online with pm2</h1>
+<p class="meta">Free, no sign-up. Checked 2026-11-30.</p>
+<nav aria-label="On this page" class="toc"><details><summary>On this page</summary><ol>
+<li><a href="#eco">1. Put the settings in an ecosystem file</a></li>
+<li><a href="#hook">2. Start, hook, save (in this order)</a></li>
+<li><a href="#errors">3. Report errors without crash loops</a></li>
+<li><a href="#secrets">4. Keep the token out of the repo</a></li>
+<li><a href="#logs">5. Rotate logs before the disk fills</a></li>
+<li><a href="#heartbeat">6. A heartbeat, not a ping from outside</a></li>
+<li><a href="#more">7. Cheap extras on a 1 GiB server</a></li>
+<li><a href="#trouble">When it goes offline</a></li>
+<li><a href="#notfor">When this is not for you</a></li>
+</ol></details></nav>
+<p class="lede"><strong>Short answer:</strong> a Node Discord bot stays online for months on a small VPS if you do these in order: process manager with a saved startup hook, a restart limit with back-off, error handlers that report without crash-looping, rotated logs, and a heartbeat that alerts you when the bot goes quiet. Most "my bot keeps going offline" threads skip one of them.</p>
+<p>Facts checked on 2026-11-29: discord.js 14.28.1 (needs Node 18 or newer), pm2 7.1.2, Node 24 LTS. The pm2, env-file and log-rotation steps were tested in Docker with a dummy bot. The real systemd startup hook and a real reboot could not be tested in a container, so prove those yourself (step 2).</p>
+
+<h2 id="eco">1. Put the settings in an ecosystem file</h2>
+<p>Create <code>ecosystem.config.js</code> in the bot folder and commit it, so the settings live in git:</p>
+<pre><code>module.exports = {
+  apps: [{
+    name: "&lt;botname&gt;",
+    script: "./index.js",
+    node_args: "--env-file=.env",
+    max_memory_restart: "450M",
+    exp_backoff_restart_delay: 100,
+    max_restarts: 16,
+    min_uptime: "10s"
+  }]
+};</code></pre>
+<ul>
+<li><code>node_args: "--env-file=.env"</code> loads secrets from a file that never enters git. Put only non-secret settings in an <code>env</code> block.</li>
+<li><code>max_memory_restart</code> catches slow memory leaks on a 1 GiB box.</li>
+<li><code>exp_backoff_restart_delay</code> spaces out repeated crashes. In testing, a plain <code>restart_delay</code> was not honored while the backoff was also set.</li>
+<li><code>max_restarts</code> and <code>min_uptime</code> make a broken deploy stop instead of looping forever: a bot that dies within 10 seconds counts as unstable.</li>
+</ul>
+
+<h2 id="hook">2. Start, hook, save (in this order)</h2>
+<pre><code>pm2 start ecosystem.config.js
+pm2 startup
+# copy and run the one "sudo env PATH=..." line it prints
+pm2 save</code></pre>
+<p><code>pm2 startup</code> runs without sudo and prints the command you must run. <code>pm2 save</code> stores the process list. Adding <code>--wait-ip</code> on systemd makes the bot wait for the network.</p>
+<p>Prove it: <code>sudo reboot</code>, wait a minute, log in, run <code>pm2 list</code>. After any Node upgrade, run <code>pm2 unstartup</code>, then <code>pm2 startup</code> again, so the hook points at the new Node binary.</p>
+
+<h2 id="errors">3. Report errors without crash loops</h2>
+<p>Since Node 15 an unhandled promise rejection raises an uncaught exception, so the process dies and pm2 restarts it. If it happens at every startup, you get a loop. Register handlers so you hear about everything but only die when the state may be corrupt:</p>
+<pre><code>process.on("unhandledRejection", (reason) =&gt; {
+  console.error("unhandledRejection:", reason);
+  report(reason);   // your error tracker; never await here
+});
+
+process.on("uncaughtException", async (err) =&gt; {
+  console.error("uncaughtException:", err);
+  try { await flushReports(2000); } catch {}
+  process.exit(1);  // let pm2 start a clean process
+});</code></pre>
+<ul>
+<li>The handler is a safety net. Still <code>await</code> or <code>.catch()</code> your promises.</li>
+<li>Wrap each command and event handler in its own try/catch and reply with a short apology, so one bad command does not take down the bot.</li>
+<li>Keep tokens and user identifiers out of error reports.</li>
+<li>Refuse to start with a clear message if <code>DISCORD_TOKEN</code> is missing. A missing variable is the most common cause of "restarts every few seconds".</li>
+</ul>
+
+<h2 id="secrets">4. Keep the token out of the repo</h2>
+<ul class="checks">
+<li><code>.env</code> is in <code>.gitignore</code>, and a <code>.env.example</code> with fake values is committed.</li>
+<li><code>chmod 600 .env</code>.</li>
+<li>The token is a password. If it leaks, regenerate it in the Discord developer portal, edit <code>.env</code>, run <code>pm2 restart &lt;botname&gt;</code> and check the logs.</li>
+<li>Use a separate bot application for testing.</li>
+</ul>
+
+<h2 id="logs">5. Rotate logs before the disk fills</h2>
+<pre><code>pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 10M
+pm2 set pm2-logrotate:retain 7
+pm2 set pm2-logrotate:compress true
+pm2 conf</code></pre>
+<p>It is installed with <code>pm2 install</code>, not <code>npm install</code>. Logs live in <code>~/.pm2/logs/</code> and, left alone, grow until the disk is full.</p>
+
+<h2 id="heartbeat">6. A heartbeat, not a ping from outside</h2>
+<p>A bot has no public port, so an external "is the site up" check does not apply. Worse, pm2 can say "online" while the bot has lost its gateway connection and does nothing. Use a dead-man's switch: the bot requests a URL every few minutes, and a service such as Healthchecks.io alerts you when the requests stop.</p>
+<pre><code>client.once("ready", () =&gt; {
+  const url = process.env.HEARTBEAT_URL;
+  if (!url) return;
+  setInterval(() =&gt; {
+    if (client.isReady()) fetch(url).catch(() =&gt; {});
+  }, 5 * 60 * 1000);
+});</code></pre>
+<p>Set the check's period to 5 minutes and its grace time to 10, so one restart does not page you. Confirm the exact ping URL on the service's own docs page.</p>
+
+<h2 id="more">7. Cheap extras on a 1 GiB server</h2>
+<ul class="checks">
+<li>Swap file, so a memory spike does not kill the process (check with <code>swapon --show</code>).</li>
+<li>Firewall that allows only SSH inbound (<code>sudo ufw allow OpenSSH</code> before <code>sudo ufw enable</code>). A bot only connects outward.</li>
+<li><code>unattended-upgrades</code> for security patches. Reboot when a kernel update asks, and the startup hook brings the bot back.</li>
+<li>If a deploy includes a database migration, run it on purpose. A restart alone does not change the schema, and new code against the old schema crashes on boot.</li>
+</ul>
+
+<h2 id="trouble">When it goes offline</h2>
+<ul>
+<li><strong>Offline after a reboot:</strong> you skipped <code>pm2 startup</code> or <code>pm2 save</code>.</li>
+<li><strong>Offline after a Node upgrade:</strong> <code>pm2 unstartup</code>, then <code>pm2 startup</code> again, run the printed line, <code>pm2 save</code>.</li>
+<li><strong><code>pm2: command not found</code> over SSH or in a deploy script:</strong> install it system-wide with <code>sudo npm install pm2@latest -g</code>.</li>
+<li><strong>Status <code>errored</code>:</strong> more unstable restarts than <code>max_restarts</code>. Read <code>pm2 logs &lt;botname&gt; --lines 100</code>, fix, restart.</li>
+<li><strong>Process killed, "Out of memory" in <code>dmesg</code>:</strong> add swap and set <code>max_memory_restart</code>.</li>
+<li><strong>Heartbeat alert but the bot looks online:</strong> the gateway disconnected. Check the logs and make sure your handlers do not swallow disconnect events.</li>
+</ul>
+
+<h2 id="notfor">When this is not for you</h2>
+<p>If the bot must never miss an event, one machine is one outage. If you do not want to maintain a server, use a managed platform. This is a sensible setup, not an uptime guarantee.</p>
+<p class="fine">Not security advice. Servers on the internet can be attacked, and you are responsible for your bot, keys and bill. No affiliation with Discord, DigitalOcean, Node.js, pm2 or Healthchecks.io. Product names belong to their owners.</p>
+
+<aside class="cta" aria-label="Longer guide">
+<h2 id="full">Want the longer version?</h2>
+<p>The longer paid guide, "Run a Node Discord Bot on a $6 Droplet with pm2" ($7), adds server hardening, GitHub Actions deploys, backups and a cost table: <a href="https://brianallendev.gumroad.com/l/ggdhsr">brianallendev.gumroad.com/l/ggdhsr</a>. This page works without it.</p>
+<p>All guides: <a href="https://brianallendev.gumroad.com">brianallendev.gumroad.com</a></p>
+</aside>
+</article>
+<nav aria-label="More free guides" class="more"><h2>More free guides</h2><ul>
+<li><a href="../immich-backup/">Back up Immich, then prove you can restore it</a></li>
+<li><a href="../voice-first-workflow/">A voice-first AI workflow: dictate, split, act</a></li>
+<li><a href="../windows-to-linux-checklist/">Leaving Windows for Linux: a 7-day checklist</a></li>
+</ul></nav>
+</main>
+<footer>
+<p>Written by Brian, an independent developer. Free, no sign-up, no ads, no trackers, no cookies. Plain files on GitHub Pages.</p>
+<p><a href="https://brianallendev.gumroad.com">All guides on Gumroad</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Immich backup and restore drill, step by step</title>
+<meta name="description" content="A free how-to for backing up a self-hosted Immich photo library with restic: what to copy, a nightly script, an offsite repository and a restore drill.">
+<link rel="canonical" href="https://brianallengit.github.io/free-guides/immich-backup/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<meta property="og:site_name" content="Free guides">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Immich backup and restore drill, step by step">
+<meta property="og:description" content="A free how-to for backing up a self-hosted Immich photo library with restic: what to copy, a nightly script, an offsite repository and a restore drill.">
+<meta property="og:url" content="https://brianallengit.github.io/free-guides/immich-backup/">
+<meta property="og:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Immich backup and restore drill, step by step">
+<meta name="twitter:description" content="A free how-to for backing up a self-hosted Immich photo library with restic: what to copy, a nightly script, an offsite repository and a restore drill.">
+<meta name="twitter:image" content="https://brianallengit.github.io/free-guides/assets/og.png">
+<meta name="twitter:image:alt" content="Free guides: short, complete how-tos with no sign-up.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Back up Immich, then prove you can restore it", "description": "A free how-to for backing up a self-hosted Immich photo library with restic: what to copy, a nightly script, an offsite repository and a restore drill.", "inLanguage": "en", "author": {"@type": "Person", "name": "Brian"}, "datePublished": "2026-11-30", "dateModified": "2026-11-30", "mainEntityOfPage": "https://brianallengit.github.io/free-guides/immich-backup/", "image": "https://brianallengit.github.io/free-guides/assets/og.png", "isAccessibleForFree": true}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Free guides", "item": "https://brianallengit.github.io/free-guides/"}, {"@type": "ListItem", "position": 2, "name": "Back up Immich, then prove you can restore it", "item": "https://brianallengit.github.io/free-guides/immich-backup/"}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="home" href="../">Free guides</a></header>
+<main id="main">
+<article>
+<h1>Back up Immich, then prove you can restore it</h1>
+<p class="meta">Free, no sign-up. Checked 2026-11-30.</p>
+<nav aria-label="On this page" class="toc"><details><summary>On this page</summary><ol>
+<li><a href="#facts">Two Immich facts that shape the plan</a></li>
+<li><a href="#321">The 3-2-1 rule in plain words</a></li>
+<li><a href="#what">What to back up</a></li>
+<li><a href="#restic">Step 1. Set up restic (encrypted, versioned)</a></li>
+<li><a href="#script">Step 2. The nightly script</a></li>
+<li><a href="#drill">Step 3. The restore drill</a></li>
+<li><a href="#after">Before every update</a></li>
+<li><a href="#trouble">If something fails</a></li>
+<li><a href="#notfor">When this is not for you</a></li>
+</ol></details></nav>
+<p class="lede"><strong>Short answer:</strong> back up the Immich database with a dump, back up the originals folder, keep one copy off the machine, and rehearse a restore. A backup you have never restored is a hope, not a backup.</p>
+<p>Facts checked on 2026-11-29 against Immich v3.4.2 and restic's official docs. The scripts here passed an end-to-end test in throwaway Docker containers (backup, wipe, restore). Not tested: SFTP offsite repositories, cron timing and the mobile app. Run everything on a spare machine first.</p>
+
+<h2 id="facts">Two Immich facts that shape the plan</h2>
+<ul>
+<li>The database holds file paths and metadata, and Immich does not rescan the library folder to rebuild it. A folder of photos without the matching database dump is a pile of files, not a library.</li>
+<li>Immich writes its own database dumps into <code>UPLOAD_LOCATION/backups</code> daily at 2:00 AM and keeps the last 14. That is a convenience. It sits on the same disk as your photos, so it does not count as a second copy.</li>
+</ul>
+
+<h2 id="321">The 3-2-1 rule in plain words</h2>
+<p>Three copies of the data (the live one plus two backups), on two kinds of storage, with one copy in a different place. Same building twice is not offsite.</p>
+
+<h2 id="what">What to back up</h2>
+<ul class="checks">
+<li><strong>Database dump</strong> made with <code>pg_dump</code>. Not the raw <code>postgres/</code> folder.</li>
+<li><strong><code>library/</code>, <code>upload/</code> and <code>profile/</code></strong> under your <code>UPLOAD_LOCATION</code>. Immich's docs call these the critical folders.</li>
+<li><strong>Your compose file and <code>.env</code></strong>, so you can rebuild.</li>
+<li>Skip <code>thumbs/</code> and <code>encoded-video/</code>, which can be regenerated. If you skip them, run the thumbnail and transcoding jobs after a restore.</li>
+</ul>
+<p>Order matters. Best is to stop <code>immich-server</code> during the backup. If you cannot, dump the database first and copy the files second. The other order can leave a restored database pointing at files your backup missed.</p>
+
+<h2 id="restic">Step 1. Set up restic (encrypted, versioned)</h2>
+<pre><code>sudo apt install restic
+sudo sh -c 'umask 077; mkdir -p /etc/restic; openssl rand -base64 32 &gt; /etc/restic/password'
+sudo restic init --repo /srv/restic-local --password-file /etc/restic/password
+sudo restic -r sftp:&lt;user&gt;@&lt;other-host&gt;:/srv/restic-offsite init --password-file /etc/restic/password</code></pre>
+<p>Copy the password somewhere offline, in a password manager that is not the one you are backing up, or on paper. Without it the backup is unreadable. The Ubuntu 24.04 package was restic 0.16.4 while upstream was 0.20.0, so run <code>restic version</code> and compare with the docs you read.</p>
+
+<h2 id="script">Step 2. The nightly script</h2>
+<p>Save as <code>/usr/local/sbin/stack-backup.sh</code>, <code>chmod 700</code>, owned by root. It dumps first, copies second and checks the dump before it trusts it.</p>
+<pre><code>#!/usr/bin/env bash
+set -euo pipefail
+STAGE=/srv/backup-stage
+UPLOAD=/srv/stack/immich/library      # your UPLOAD_LOCATION
+PW=/etc/restic/password
+LOCAL=/srv/restic-local
+OFFSITE="sftp:&lt;user&gt;@&lt;other-host&gt;:/srv/restic-offsite"
+PING_URL="https://hc-ping.com/&lt;your-check-uuid&gt;"
+
+trap 'curl -fsS -m 10 --retry 3 "$PING_URL/fail" &gt;/dev/null || true' ERR
+mkdir -p "$STAGE"
+
+docker exec immich_postgres pg_dump --clean --if-exists \
+  --dbname=immich --username=postgres | gzip &gt; "$STAGE/immich-db.sql.gz"
+gzip -t "$STAGE/immich-db.sql.gz"
+[ "$(stat -c %s "$STAGE/immich-db.sql.gz")" -gt 10000 ]
+
+for REPO in "$LOCAL" "$OFFSITE"; do
+  restic -r "$REPO" --password-file "$PW" backup "$STAGE" \
+    "$UPLOAD/library" "$UPLOAD/upload" "$UPLOAD/profile" \
+    /srv/stack/immich/docker-compose.yml /srv/stack/immich/.env
+  restic -r "$REPO" --password-file "$PW" forget \
+    --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+  restic -r "$REPO" --password-file "$PW" check --read-data-subset=5%
+done
+curl -fsS -m 10 --retry 3 "$PING_URL" &gt; /dev/null</code></pre>
+<ul>
+<li>It uses <code>docker exec</code> without <code>-t</code>. In a test, <code>-t</code> turned every line ending in the dump into <code>\r\n</code>. A pipe to a file is not a terminal, so leave it off.</li>
+<li><code>check --read-data-subset=5%</code> reads a random slice of real data each night and catches rot over time.</li>
+<li>The ping on success and the <code>/fail</code> ping on error feed a dead-man's switch such as Healthchecks.io, so a silently stopped backup alerts you. Confirm the plain success URL on their docs page.</li>
+</ul>
+<p>Schedule it after Immich's own 2:00 dump: <code>30 2 * * * /usr/local/sbin/stack-backup.sh &gt;&gt; /var/log/stack-backup.log 2&gt;&amp;1</code> in root's crontab.</p>
+
+<h2 id="drill">Step 3. The restore drill</h2>
+<p>This is the point of the whole page. Run a light drill weekly and a full one quarterly and before any major upgrade.</p>
+<h3>Light drill (about 2 minutes)</h3>
+<pre><code>restic -r /srv/restic-local --password-file /etc/restic/password \
+  restore latest --target /srv/restore-drill
+gzip -t /srv/restore-drill/srv/backup-stage/immich-db.sql.gz
+gunzip -c /srv/restore-drill/srv/backup-stage/immich-db.sql.gz \
+  | grep -c 'CREATE TABLE'
+find /srv/restore-drill/srv/stack/immich/library/library -type f | wc -l
+find /srv/stack/immich/library/library -type f | wc -l</code></pre>
+<p>The two counts should be close. The live one may be a little ahead because uploads continue after the backup. This catches a backup that silently skipped a folder. Run it against the offsite repository too, then delete the drill folder.</p>
+<h3>Full drill (about 1 hour, spare machine only)</h3>
+<p>Put your <code>.env</code> and compose file in place with the restored folders in <code>UPLOAD_LOCATION</code>. The first command deletes all Immich data, so never run it on your live server.</p>
+<pre><code>docker compose down -v
+docker compose pull
+docker compose create
+docker start immich_postgres
+sleep 10
+gunzip --stdout "/path/to/dump.sql.gz" \
+ | sed "s/SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_catalog.set_config('search_path', 'public, pg_catalog', true);/g" \
+ | docker exec -i immich_postgres psql --dbname=immich --username=postgres --single-transaction --set ON_ERROR_STOP=on
+docker compose up -d</code></pre>
+<p>Then log in, open an old photo, run a search and check the job queue. Immich's docs say a restore needs a fresh install: if it has already run, delete the Postgres data folder first. In the test this restored all 85 tables and the admin user. Write the date, snapshot and what went wrong in a notes file.</p>
+
+<h2 id="after">Before every update</h2>
+<p>Immich states that downgrading, even within a minor version, is not supported. So rollback means restoring a backup into the old version. Take a fresh backup first, read the release notes, pin the new version in <code>.env</code> (<code>IMMICH_VERSION</code>), then <code>docker compose pull &amp;&amp; docker compose up -d</code>, and check <code>docker compose logs --tail 100</code> for migration errors. Update the phone apps before the server.</p>
+
+<h2 id="trouble">If something fails</h2>
+<ul>
+<li><strong>Restic says wrong password:</strong> check <code>--password-file</code>. If the password is truly lost, the repository is unreadable.</li>
+<li><strong>Restored photos have no thumbnails:</strong> you backed up only the critical folders. Run the thumbnail and transcoding jobs.</li>
+<li><strong><code>docker exec</code> says no such container:</strong> run <code>docker ps</code> for the real name.</li>
+<li><strong>Backup alert fired:</strong> <code>tail -n 50 /var/log/stack-backup.log</code>, fix, run by hand and check the ping arrives.</li>
+<li><strong>Drill fails:</strong> do not ignore it. The backup is not trustworthy until it passes.</li>
+</ul>
+
+<h2 id="notfor">When this is not for you</h2>
+<p>If you will not make a second copy somewhere else, use a paid photo service. Immich needs 6 GB of RAM at minimum (4 GB with machine learning off), so a tiny VPS will not do. Self-hosting is a part-time job, roughly 30 minutes a month.</p>
+<p class="fine">Not security advice. You are responsible for your data, servers and backups. Check the linked docs for your versions before running destructive commands. No affiliation with Immich, restic, Docker or Healthchecks.io. Product names belong to their owners.</p>
+
+<aside class="cta" aria-label="Longer guide">
+<h2 id="full">Want the longer version?</h2>
+<p>The longer paid guide, "Self-Host Immich and Vaultwarden, with Backups and a Restore Drill" ($12), adds the Vaultwarden setup, HTTPS, an update routine and a handover sheet: <a href="https://brianallendev.gumroad.com/l/ckyvve">brianallendev.gumroad.com/l/ckyvve</a>. This page works without it.</p>
+<p>All guides: <a href="https://brianallendev.gumroad.com">brianallendev.gumroad.com</a></p>
+</aside>
+</article>
+<nav aria-label="More free guides" class="more"><h2>More free guides</h2><ul>
+<li><a href="../discord-bot-uptime/">Keep a Discord bot online with pm2</a></li>
+<li><a href="../voice-first-workflow/">A voice-first AI workflow: dictate, split, act</a></li>
+<li><a href="../windows-to-linux-checklist/">Leaving Windows for Linux: a 7-day checklist</a></li>
+</ul></nav>
+</main>
+<footer>
+<p>Written by Brian, an independent developer. Free, no sign-up, no ads, no trackers, no cookies. Plain files on GitHub Pages.</p>
+<p><a href="https://brianallendev.gumroad.com">All guides on Gumroad</a></p>
+</footer>
+</body>
+</html>
